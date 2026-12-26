@@ -1,5 +1,7 @@
 import sqlite3
-from app.schemas.movie import MovieCreate, MovieUpdate
+
+from app.database import insert_query, read_query, update_query
+from app.models.movie import MovieCreate, MovieUpdate
 
 # ORDER BY cannot be a "?" parameter, so only these fixed strings are allowed
 SORT_OPTIONS = {
@@ -8,36 +10,32 @@ SORT_OPTIONS = {
     "rating_desc": "rating IS NULL, rating DESC, id",
 }
 
-def create(conn: sqlite3.Connection, movie: MovieCreate) -> int:
-    # "with conn" commits on success and rolls back on error
-    with conn:
-        cursor = conn.execute(
-            "INSERT INTO movies (title, director, release_year) VALUES (?, ?, ?)",
-            (movie.title, movie.director, movie.release_year),
-        )
-    return cursor.lastrowid
+
+def create(movie: MovieCreate) -> int:
+    return insert_query(
+        "INSERT INTO movies (title, director, release_year) VALUES (?, ?, ?)",
+        (movie.title, movie.director, movie.release_year),
+    )
 
 
-def get_by_id(conn: sqlite3.Connection, movie_id: int) -> sqlite3.Row | None:
-    return conn.execute("SELECT * FROM movies WHERE id = ?", (movie_id,)).fetchone()
+def get_by_id(movie_id: int) -> sqlite3.Row | None:
+    rows = read_query("SELECT * FROM movies WHERE id = ?", (movie_id,))
+    return rows[0] if rows else None
 
 
-def get_all(
-    conn: sqlite3.Connection, title: str | None = None, sort: str | None = None
-) -> list[sqlite3.Row]:
+def get_all(title: str | None = None, sort: str | None = None) -> list[sqlite3.Row]:
     sql = "SELECT * FROM movies"
-    params = []
+    params = ()
     if title:
         # Escape LIKE wildcards so "%" and "_" are searched as normal characters
         escaped = title.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         sql += " WHERE title LIKE ? ESCAPE '\\'"
-        params.append(f"%{escaped}%")
+        params = (f"%{escaped}%",)
     sql += f" ORDER BY {SORT_OPTIONS[sort]}"
-    return conn.execute(sql, params).fetchall()
+    return read_query(sql, params)
 
 
-
-def update(conn: sqlite3.Connection, movie_id: int, movie: MovieUpdate) -> bool:
+def update(movie_id: int, movie: MovieUpdate) -> bool:
     # A manually set rating marks the movie as done
     sql = """
         UPDATE movies
@@ -57,13 +55,8 @@ def update(conn: sqlite3.Connection, movie_id: int, movie: MovieUpdate) -> bool:
         movie.rating,
         movie_id,
     )
-    with conn:
-        cursor = conn.execute(sql, params)
-    return cursor.rowcount == 1
+    return update_query(sql, params) == 1
 
 
-
-def delete(conn: sqlite3.Connection, movie_id: int) -> bool:
-    with conn:
-        cursor = conn.execute("DELETE FROM movies WHERE id = ?", (movie_id,))
-    return cursor.rowcount == 1
+def delete(movie_id: int) -> bool:
+    return update_query("DELETE FROM movies WHERE id = ?", (movie_id,)) == 1
