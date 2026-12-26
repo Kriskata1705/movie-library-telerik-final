@@ -8,6 +8,7 @@ class AppError(Exception):
     # Base class for our own errors; subclasses set the status and code
     status_code = 400
     code = "bad_request"
+    headers = None
 
     def __init__(self, message: str):
         super().__init__(message)
@@ -17,6 +18,24 @@ class AppError(Exception):
 class MovieNotFoundError(AppError):
     status_code = 404
     code = "movie_not_found"
+
+
+class UsernameTakenError(AppError):
+    status_code = 409
+    code = "username_taken"
+
+
+class UnauthorizedError(AppError):
+    # 401: we do not know who you are
+    status_code = 401
+    code = "unauthorized"
+    headers = {"WWW-Authenticate": "Bearer"}
+
+
+class ForbiddenError(AppError):
+    # 403: we know who you are, but you are not allowed
+    status_code = 403
+    code = "forbidden"
 
 
 def error_response(status_code, code, message, details=None, headers=None):
@@ -30,7 +49,9 @@ def error_response(status_code, code, message, details=None, headers=None):
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     def handle_app_error(request: Request, exc: AppError):
-        return error_response(exc.status_code, exc.code, exc.message)
+        return error_response(
+            exc.status_code, exc.code, exc.message, headers=exc.headers
+        )
 
     @app.exception_handler(RequestValidationError)
     def handle_validation_error(request: Request, exc: RequestValidationError):
