@@ -25,8 +25,8 @@ def init_db() -> None:
 
 def get_db() -> Iterator[sqlite3.Connection]:
     # FastAPI dependency: one connection per request, closed afterwards
-    conn = connect()
+    conn = connect() #1.before the request is handled
     try:
-        yield conn
+        yield conn  #2.the endpoint uses the connection here
     finally:
-        conn.close()
+        conn.close()  #3.runs afterwards, even if the endpoint failed
