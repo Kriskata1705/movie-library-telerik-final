@@ -58,5 +58,17 @@ def update(movie_id: int, movie: MovieUpdate) -> bool:
     return update_query(sql, params) == 1
 
 
+def save_enrichment(movie_id: int, status: str, rating: float | None = None) -> bool:
+    # Only a pending movie is changed: if an admin has already set a rating or
+    # deleted the movie, no row matches and nothing is overwritten
+    sql = """
+        UPDATE movies
+        SET rating = ?, enrichment_status = ?
+        WHERE id = ? AND enrichment_status = 'pending'
+    """
+    return update_query(sql, (rating, status, movie_id)) == 1
+
+
+
 def delete(movie_id: int) -> bool:
     return update_query("DELETE FROM movies WHERE id = ?", (movie_id,)) == 1

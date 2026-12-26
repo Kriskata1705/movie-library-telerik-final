@@ -2,9 +2,15 @@ import pytest
 from fastapi.testclient import TestClient
 from app import config
 from app.main import app
-from app.services import auth_service
+from app.services import auth_service, enrichment_service
 
 PASSWORD = "test-password"
+
+
+@pytest.fixture(autouse=True)
+def no_enrichment(monkeypatch):
+    # Tests must never call the real OMDb API
+    monkeypatch.setattr(enrichment_service, "enrich_movie", lambda *args: None)
 
 
 @pytest.fixture

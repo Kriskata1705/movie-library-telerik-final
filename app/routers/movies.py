@@ -1,8 +1,8 @@
 from typing import Annotated, Literal
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Path, status
 from app.dependencies import get_current_user, require_admin
 from app.models.movie import MovieCreate, MovieResponse, MovieUpdate
-from app.services import movie_service
+from app.services import enrichment_service, movie_service
 
 # Every movie endpoint requires a logged-in user
 router = APIRouter(
@@ -21,8 +21,16 @@ MovieId = Annotated[int, Path(ge=1, le=2**63 - 1)]
     status_code=status.HTTP_201_CREATED,
     dependencies=ADMIN_ONLY,
 )
-def create_movie(movie: MovieCreate):
-    return movie_service.create_movie(movie)
+def create_movie(movie: MovieCreate, background_tasks: BackgroundTasks):
+    created = movie_service.create_movie(movie)
+    # Only scheduled here; FastAPI runs it after the response is sent
+    background_tasks.add_task(
+        enrichment_service.enrich_movie,
+        created["id"],
+        created["title"],
+        created["release_year"],
+    )
+    return created
 
 
 @router.get("", response_model=list[MovieResponse])
