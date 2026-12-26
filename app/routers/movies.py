@@ -1,8 +1,8 @@
 from typing import Annotated, Literal
-from fastapi import APIRouter, BackgroundTasks, Depends, Path, status
 from app.dependencies import get_current_user, require_admin
 from app.models.movie import MovieCreate, MovieResponse, MovieUpdate
 from app.services import enrichment_service, movie_service
+from fastapi import APIRouter, BackgroundTasks, Depends, Path, Query, status
 
 # Every movie endpoint requires a logged-in user
 router = APIRouter(
@@ -33,14 +33,6 @@ def create_movie(movie: MovieCreate, background_tasks: BackgroundTasks):
     return created
 
 
-@router.get("", response_model=list[MovieResponse])
-def list_movies(
-    title: str | None = None,
-    sort: Literal["rating_asc", "rating_desc"] | None = None,
-):
-    return movie_service.list_movies(title, sort)
-
-
 @router.get("/{movie_id}", response_model=MovieResponse)
 def get_movie(movie_id: MovieId):
     return movie_service.get_movie(movie_id)
@@ -58,3 +50,11 @@ def update_movie(movie_id: MovieId, movie: MovieUpdate):
 )
 def delete_movie(movie_id: MovieId) -> None:
     movie_service.delete_movie(movie_id)
+
+
+@router.get("", response_model=list[MovieResponse])
+def list_movies(
+    title: Annotated[str | None, Query(max_length=200)] = None,
+    sort: Literal["rating_asc", "rating_desc"] | None = None,
+):
+    return movie_service.list_movies(title, sort)

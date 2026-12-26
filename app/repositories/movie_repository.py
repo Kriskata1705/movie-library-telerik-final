@@ -72,3 +72,9 @@ def save_enrichment(movie_id: int, status: str, rating: float | None = None) -> 
 
 def delete(movie_id: int) -> bool:
     return update_query("DELETE FROM movies WHERE id = ?", (movie_id,)) == 1
+
+
+def delete_all() -> None:
+    update_query("DELETE FROM movies")
+    # AUTOINCREMENT remembers the last id here; without this ids would not start from 1
+    update_query("DELETE FROM sqlite_sequence WHERE name = 'movies'")

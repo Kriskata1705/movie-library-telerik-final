@@ -11,7 +11,9 @@ def check_year(year: int) -> int:
         raise ValueError(f"must be between {FIRST_FILM_YEAR} and {latest}")
     return year
 
-Title = Annotated[str, Field(min_length=1, max_length=200)]
+
+# The pattern rejects the invisible NUL character, which SQLite reads as end of text
+Title = Annotated[str, Field(min_length=1, max_length=200, pattern=r"^[^\x00]+$")]
 Director = Annotated[str, Field(min_length=1, max_length=100)]
 ReleaseYear = Annotated[int, AfterValidator(check_year)]
 Rating = Annotated[float, Field(ge=0, le=10)]

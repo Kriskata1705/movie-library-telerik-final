@@ -67,3 +67,8 @@ def register_error_handlers(app: FastAPI) -> None:
         return error_response(
             exc.status_code, "http_error", exc.detail, headers=exc.headers
         )
+
+    # Any bug we did not expect: details stay in the server log, not in the response
+    @app.exception_handler(Exception)
+    def handle_unexpected_error(request: Request, exc: Exception):
+        return error_response(500, "internal_error", "Unexpected server error")
